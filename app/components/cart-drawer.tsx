@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formatearNombre } from "../catalogoHelpers";
 import { ShoppingBag, X, Plus, Minus, Trash2, Send } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { trackConsultaCarrito } from "../lib/analytics";
@@ -109,7 +110,7 @@ export default function CartDrawer() {
                     {item.imagenUrl ? (
                       <img
                         src={item.imagenUrl}
-                        alt={item.nombre}
+                        alt={formatearNombre(item.nombre)}
                         style={{
                           objectPosition: item.imagenPosition || "50% 50%",
                           transformOrigin: item.imagenPosition || "50% 50%",
@@ -128,7 +129,7 @@ export default function CartDrawer() {
 
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-stone-800 text-sm line-clamp-2 leading-tight">
-                      {item.nombre}
+                      {formatearNombre(item.nombre)}
                     </p>
                     <p className="text-milokira-verde font-extrabold text-sm mt-0.5">
                       {item.precioTipo === "desde" && "Desde "}

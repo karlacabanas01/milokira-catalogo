@@ -96,3 +96,64 @@ export const textoActualizacion = (
     ...(mismoAno ? {} : { year: "numeric" }),
   });
 };
+
+/**
+ * Palabras que se escriben en minúscula dentro de un nombre, salvo al
+ * principio: "Árbol de Jade", no "Árbol De Jade".
+ */
+const CONECTORES = new Set([
+  "de", "del", "la", "las", "el", "los", "y", "e", "en", "con", "a", "al",
+]);
+
+/**
+ * Siglas del rubro que van enteras en mayúscula. "PH" es Philodendron en las
+ * facturas del proveedor, no la palabra "Ph".
+ */
+const SIGLAS = new Set(["ph", "arr", "var", "sp", "s"]);
+
+/**
+ * Deja un nombre de planta con la primera letra de cada palabra en mayúscula.
+ *
+ * No alcanza con CSS `capitalize`: eso solo toca la primera letra y deja el
+ * resto como está, así que "JAZMIN DEL CABO" seguiría gritando. Y tampoco
+ * alcanza con capitalizar todo a ciegas, porque el catálogo tiene cosas que
+ * no son palabras:
+ *
+ *   - códigos de maceta: M17, C15, B22x24 — van tal cual, en mayúscula.
+ *   - abreviaturas con punto: "Sansev.", "Arr.", "Passif."
+ *   - conectores: "de", "del", "y" van en minúscula salvo al principio.
+ *   - paréntesis: "(Pequeño)", "(S)" — la letra de adentro también cuenta.
+ *
+ * Es solo presentación: no toca lo que hay guardado en Firebase.
+ */
+export const formatearNombre = (nombre: string): string => {
+  const limpio = nombre.trim().replace(/\s+/g, " ");
+  if (!limpio) return "";
+
+  return limpio
+    .split(" ")
+    .map((palabra, i) => capitalizarPalabra(palabra, i === 0))
+    .join(" ");
+};
+
+const capitalizarPalabra = (palabra: string, esPrimera: boolean): string => {
+  // Códigos de maceta (M17, C15, B22x24, 15x15): letra+números o solo
+  // números. Son referencias del proveedor, se dejan en mayúscula.
+  if (/^[a-zA-Z]?\d+([a-zA-Z]\d*)?$/.test(palabra)) return palabra.toUpperCase();
+
+  const minuscula = palabra.toLowerCase();
+
+  // Siglas del rubro, con o sin punto final: PH, VAR, ARR.
+  const sinPunto = minuscula.replace(/\.$/, "");
+  if (SIGLAS.has(sinPunto)) return palabra.toUpperCase();
+
+  // Conectores en minúscula, salvo si abren el nombre.
+  if (!esPrimera && CONECTORES.has(minuscula)) return minuscula;
+
+  // El resto: primera letra de cada tramo en mayúscula. Los tramos salen de
+  // separar por lo que no es letra —paréntesis, barras, guiones— para que
+  // "(pequeño)" y "cinta/malamadre" también queden bien.
+  return minuscula.replace(/(^|[^\p{L}\p{N}])(\p{L})/gu, (_, sep, letra) =>
+    sep + letra.toUpperCase(),
+  );
+};

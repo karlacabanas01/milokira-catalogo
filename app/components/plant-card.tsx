@@ -2,6 +2,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { doc, deleteDoc } from "firebase/firestore";
 import { db } from "../firebaseConfig";
+import { formatearNombre } from "../catalogoHelpers";
 // 1. IMPORTAMOS LOS ICONOS NUEVOS
 import {
   Pencil,
@@ -65,6 +66,8 @@ const formatearPrecio = (precio: Precio, hayStock = true): string => {
 
 export default function PlantCard({ planta, isAdmin, onEdit }: PlantCardProps) {
   const { id, nombre, descripcion, imagenUrl, imagenPosition, imagenZoom, precio, categorias, dificultad, aptaMascotas } = planta;
+  // Solo para mostrar: en Firebase el nombre queda como se cargó.
+  const nombreVisible = formatearNombre(nombre);
   // Zoom elegido al editar la planta. Se multiplica por el 1.1 del hover para
   // que ambos efectos se compongan en vez de pisarse.
   const zoomBase = imagenZoom && imagenZoom > 1 ? imagenZoom : 1;
@@ -137,7 +140,7 @@ export default function PlantCard({ planta, isAdmin, onEdit }: PlantCardProps) {
         {imagenUrl ? (
           <Image
             src={imagenUrl}
-            alt={nombre}
+            alt={nombreVisible}
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 33vw"
             style={{
@@ -229,9 +232,9 @@ export default function PlantCard({ planta, isAdmin, onEdit }: PlantCardProps) {
       <div className="p-3 sm:p-5 flex flex-col flex-grow">
         <h3
           className={`${esTutor ? "text-xl" : "text-sm sm:text-xl"} font-bold mb-1 sm:mb-2 leading-tight line-clamp-2 ${estaDisponible ? "text-gray-800" : "text-gray-400"}`}
-          title={nombre}
+          title={nombreVisible}
         >
-          {nombre}
+          {nombreVisible}
         </h3>
         <p
           className={`mb-2 sm:mb-6 ${isExpanded ? "" : "line-clamp-2"} sm:line-clamp-3 flex-grow ${esTutor ? "whitespace-pre-line text-lg sm:text-sm leading-relaxed" : "text-xs sm:text-sm"} ${estaDisponible ? "text-gray-500" : "text-gray-400"}`}

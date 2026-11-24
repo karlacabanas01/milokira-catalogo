@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formatearNombre } from "../catalogoHelpers";
 import {
   collection,
   doc,
@@ -389,7 +390,7 @@ export default function PedidoPublicoPage() {
                       className="inline-flex items-center gap-1 bg-white border border-milokira-verde/40 rounded-full pl-2.5 pr-1 py-0.5 shadow-sm"
                     >
                       <span className="text-xs font-bold text-stone-700 max-w-32 truncate">
-                        {p.nombre}
+                        {formatearNombre(p.nombre)}
                       </span>
                       {p.quantity > 1 && (
                         <span className="text-[10px] font-black text-milokira-verde">
@@ -400,7 +401,7 @@ export default function PedidoPublicoPage() {
                         type="button"
                         onClick={() => quitarPlanta(p.id)}
                         className="ml-0.5 p-0.5 rounded-full text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-                        aria-label={`Quitar ${p.nombre}`}
+                        aria-label={`Quitar ${formatearNombre(p.nombre)}`}
                       >
                         <Trash2 size={11} />
                       </button>
@@ -467,7 +468,7 @@ export default function PedidoPublicoPage() {
                         {planta.imagenUrl ? (
                           <img
                             src={planta.imagenUrl}
-                            alt={planta.nombre}
+                            alt={formatearNombre(planta.nombre)}
                             loading="lazy"
                             decoding="async"
                             style={{
@@ -492,7 +493,7 @@ export default function PedidoPublicoPage() {
                       </div>
                       <div className="px-2 py-1.5">
                         <p className="text-[11px] sm:text-xs font-bold text-stone-700 line-clamp-2 leading-tight">
-                          {planta.nombre}
+                          {formatearNombre(planta.nombre)}
                         </p>
                         {seleccionada ? (
                           <div className="mt-1 flex items-center justify-between gap-1">

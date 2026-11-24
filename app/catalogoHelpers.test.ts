@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   compararNombres,
   estaDisponible,
+  formatearNombre,
   ordenarCatalogo,
   textoActualizacion,
   ultimaActualizacion,
@@ -218,5 +219,60 @@ describe("textoActualizacion", () => {
   it("una fecha futura se muestra como hoy", () => {
     // Un reloj desfasado no debería decir "hace -2 días".
     expect(textoActualizacion(new Date("2026-10-31T10:00:00"), HOY)).toBe("hoy");
+  });
+});
+
+describe("formatearNombre", () => {
+  it("baja los nombres que vienen gritados del proveedor", () => {
+    expect(formatearNombre("BEGONIA REX GRIS")).toBe("Begonia Rex Gris");
+    expect(formatearNombre("ANTHURIUM ANDREANUM M12")).toBe(
+      "Anthurium Andreanum M12",
+    );
+  });
+
+  it("deja los códigos de maceta en mayúscula", () => {
+    // M17, C15, B22x24 son referencias del proveedor, no palabras.
+    expect(formatearNombre("ABELIA M17")).toBe("Abelia M17");
+    expect(formatearNombre("Cryptanthus Acaulis m10")).toBe(
+      "Cryptanthus Acaulis M10",
+    );
+    expect(formatearNombre("AZUCENA B22x24")).toBe("Azucena B22X24");
+  });
+
+  it("deja los conectores en minúscula, salvo al principio", () => {
+    expect(formatearNombre("JAZMIN DEL CABO M15")).toBe("Jazmin del Cabo M15");
+    expect(formatearNombre("Árbol de Jade (Pequeño)")).toBe(
+      "Árbol de Jade (Pequeño)",
+    );
+    // Pero si el nombre empieza con el conector, va en mayúscula.
+    expect(formatearNombre("DE LA ROSA")).toBe("De la Rosa");
+  });
+
+  it("capitaliza dentro de paréntesis y barras", () => {
+    expect(formatearNombre("CINTA / MALAMADRE (VERDE)")).toBe(
+      "Cinta / Malamadre (Verde)",
+    );
+    expect(formatearNombre("Collar de Rubíes (S)")).toBe("Collar de Rubíes (S)");
+  });
+
+  it("respeta las siglas del rubro", () => {
+    // PH es Philodendron en las facturas, no la palabra "Ph".
+    expect(formatearNombre("PH Cordatum Lemon (M)")).toBe(
+      "PH Cordatum Lemon (M)",
+    );
+    expect(formatearNombre("ARR. HYPOESTE")).toBe("ARR. Hypoeste");
+  });
+
+  it("limpia espacios de más", () => {
+    expect(formatearNombre("  Aspidistra  ")).toBe("Aspidistra");
+    expect(formatearNombre("Monstera    Deliciosa")).toBe("Monstera Deliciosa");
+    expect(formatearNombre("")).toBe("");
+  });
+
+  it("no toca lo que ya está bien", () => {
+    expect(formatearNombre("Monstera Adansonii")).toBe("Monstera Adansonii");
+    expect(formatearNombre("Sansev. Black Diamond")).toBe(
+      "Sansev. Black Diamond",
+    );
   });
 });
