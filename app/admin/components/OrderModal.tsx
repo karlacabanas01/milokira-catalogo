@@ -30,6 +30,7 @@ import {
   getDocs,
 } from "firebase/firestore";
 import { db } from "../../firebaseConfig";
+import { saldoPendiente, type EstadoPago } from "../pagoHelpers";
 import {
   COURIERS,
   REGIONES,
@@ -85,6 +86,8 @@ type EditingOrderType = {
   address?: string;
   phone?: string;
   notes?: string;
+  estado_pago?: EstadoPago;
+  monto_abonado?: number;
   delivery_day?: string;
   sector?: string;
   /* Envío a regiones: datos del destinatario para la etiqueta del courier. */
@@ -113,6 +116,29 @@ type Props = Readonly<{
 const newId = () =>
   `i-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
+/** Los tres estados, en el orden en que se piensan al cerrar una venta. */
+const OPCIONES_PAGO: ReadonlyArray<{
+  valor: EstadoPago;
+  etiqueta: string;
+  activo: string;
+}> = [
+  {
+    valor: "pagado",
+    etiqueta: "Pagado",
+    activo: "bg-emerald-500 border-emerald-500 text-white shadow-sm",
+  },
+  {
+    valor: "abonado",
+    etiqueta: "Abonado",
+    activo: "bg-amber-500 border-amber-500 text-white shadow-sm",
+  },
+  {
+    valor: "por_pagar",
+    etiqueta: "Por pagar",
+    activo: "bg-rose-500 border-rose-500 text-white shadow-sm",
+  },
+];
+
 export default function OrderModal({
   isOpen,
   onClose,
@@ -128,6 +154,8 @@ export default function OrderModal({
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
+  const [estadoPago, setEstadoPago] = useState<EstadoPago>("por_pagar");
+  const [montoAbonado, setMontoAbonado] = useState("");
   const [deliveryDay, setDeliveryDay] = useState("");
   const [sector, setSector] = useState("");
   const [sectorOtro, setSectorOtro] = useState("");
@@ -171,6 +199,10 @@ export default function OrderModal({
       setAddress(editingOrder.address || "");
       setPhone(editingOrder.phone || "");
       setNotes(editingOrder.notes || "");
+      setEstadoPago(editingOrder.estado_pago ?? "por_pagar");
+      setMontoAbonado(
+        editingOrder.monto_abonado ? String(editingOrder.monto_abonado) : "",
+      );
       setDeliveryDay(editingOrder.delivery_day || "");
       setEnvioRut(editingOrder.envio_rut || "");
       setEnvioEmail(editingOrder.envio_email || "");
@@ -224,6 +256,8 @@ export default function OrderModal({
       setDeliveryFee(0);
       setAddress("");
       setPhone("");
+      setEstadoPago("por_pagar");
+      setMontoAbonado("");
       setNotes("");
       setDeliveryDay("");
       setSector("");
@@ -377,6 +411,10 @@ export default function OrderModal({
         envio_courier: esEnvio ? envioCourier : "",
         phone: phone.trim(),
         notes: notes.trim(),
+        estado_pago: estadoPago,
+        // El monto solo tiene sentido en un abono: en los otros estados se
+        // guarda 0 para que no quede un número viejo contradiciendo la marca.
+        monto_abonado: estadoPago === "abonado" ? Number(montoAbonado) || 0 : 0,
         delivery_day: deliveryType === "delivery" ? deliveryDay : "",
         sector:
           deliveryType === "delivery"
@@ -417,6 +455,13 @@ export default function OrderModal({
   };
 
   const formatCLP = (n: number) => `$${n.toLocaleString("es-CL")}`;
+
+  // Lo que faltaría cobrar con lo que hay escrito ahora en el formulario.
+  const saldo = saldoPendiente({
+    estado_pago: estadoPago,
+    monto_abonado: Number(montoAbonado) || 0,
+    total_amount: totalOrder,
+  });
 
   const itemsLabel = totalItems === 1 ? "planta" : "plantas";
   const headerSubtitle =
@@ -795,6 +840,78 @@ export default function OrderModal({
                 Si lo dejas vacío se calcula automático sumando los precios de cada planta.
               </p>
             </div>
+          </div>
+
+          {/* Estado de pago */}
+          <div className="mb-4">
+            <span className="block text-[10px] font-bold text-stone-500 uppercase tracking-widest mb-1.5 px-1">
+              Estado de pago
+            </span>
+            <div className="grid grid-cols-3 gap-2">
+              {OPCIONES_PAGO.map((opcion) => {
+                const activo = estadoPago === opcion.valor;
+                return (
+                  <button
+                    key={opcion.valor}
+                    type="button"
+                    onClick={() => setEstadoPago(opcion.valor)}
+                    aria-pressed={activo}
+                    className={`py-2.5 px-2 rounded-xl border text-xs font-bold transition-all active:scale-95 ${
+                      activo
+                        ? opcion.activo
+                        : "bg-stone-50 border-stone-200 text-stone-500 hover:bg-stone-100"
+                    }`}
+                  >
+                    {opcion.etiqueta}
+                  </button>
+                );
+              })}
+            </div>
+
+            {estadoPago === "abonado" && (
+              <div className="mt-2">
+                <label
+                  htmlFor="monto-abonado"
+                  className="block text-[10px] font-bold text-amber-700 uppercase tracking-widest mb-1.5 px-1"
+                >
+                  Cuánto abonó
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-500 font-bold text-sm">
+                    $
+                  </span>
+                  <input
+                    id="monto-abonado"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    placeholder={
+                      totalOrder > 0
+                        ? `La mitad serían ${Math.round(totalOrder / 2).toLocaleString("es-CL")}`
+                        : "Ej: 10000"
+                    }
+                    value={montoAbonado}
+                    onChange={(e) =>
+                      setMontoAbonado(e.target.value.replace(/\D/g, ""))
+                    }
+                    className="w-full pl-7 pr-3 py-2.5 bg-white border border-amber-300 rounded-lg text-stone-700 outline-none focus:border-amber-500 text-sm placeholder:text-stone-400 font-bold"
+                  />
+                </div>
+                {totalOrder > 0 && (
+                  <p className="text-[11px] mt-1.5 px-1 font-semibold">
+                    {saldo > 0 ? (
+                      <span className="text-rose-600">
+                        Queda debiendo {formatCLP(saldo)}
+                      </span>
+                    ) : (
+                      <span className="text-emerald-600">
+                        Cubre el total — marcalo como Pagado
+                      </span>
+                    )}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Tipo de entrega */}

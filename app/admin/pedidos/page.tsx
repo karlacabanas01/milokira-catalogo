@@ -12,6 +12,12 @@ import {
 } from "firebase/firestore";
 import { db } from "../../firebaseConfig";
 import { repartirPedido } from "../robinHelpers";
+import {
+  ESTILO_PAGO,
+  estadoDePago,
+  saldoPendiente,
+  type EstadoPago,
+} from "../pagoHelpers";
 import OrderModal from "../components/OrderModal";
 import type { TicketOrder } from "./ticketImg";
 
@@ -81,6 +87,8 @@ type Order = {
   phone?: string;
   notes?: string;
   admin_notes?: string;
+  estado_pago?: EstadoPago;
+  monto_abonado?: number;
   delivery_day?: DeliveryDay;
   sector?: string;
   envio_rut?: string;
@@ -1045,6 +1053,19 @@ function OrderCard({
                   }`}
                 >
                   {isEnvio ? "Envío" : isDelivery ? "Delivery" : "Retiro"}
+                </span>
+                <span
+                  className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide shrink-0 border ${ESTILO_PAGO[estadoDePago(order)].clases}`}
+                  title={
+                    estadoDePago(order) === "abonado"
+                      ? `Abonó $${(order.monto_abonado ?? 0).toLocaleString("es-CL")} — quedan $${saldoPendiente(order).toLocaleString("es-CL")}`
+                      : undefined
+                  }
+                >
+                  {ESTILO_PAGO[estadoDePago(order)].etiqueta}
+                  {estadoDePago(order) === "abonado" &&
+                    saldoPendiente(order) > 0 &&
+                    ` · faltan $${saldoPendiente(order).toLocaleString("es-CL")}`}
                 </span>
                 {muyAtrasado && (
                   <span
