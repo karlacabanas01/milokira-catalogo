@@ -29,11 +29,11 @@
 
 **Milokira** comenzó como un catálogo simple para vender plantas en Instagram y terminó siendo un mini-ecosistema completo: catálogo público, panel administrativo, gestión de pedidos con rutas optimizadas, integración con IA y generación de tickets para impresora térmica.
 
-Es un proyecto real, en producción, que usa mi mamá 💚 para gestionar el día a día de su vivero en Talca. Cada feature nació de una necesidad concreta:
+Es un proyecto real, en producción, con el que gestiono el día a día de mi vivero en Talca 💚. Cada feature nació de una necesidad concreta:
 
-- *"No alcanzo a copiar el catálogo a Instagram cada vez que llega algo nuevo"* → catálogo público sincronizado con Firestore.
-- *"Pierdo los Post-it con las direcciones de delivery los martes"* → panel de pedidos con ruta optimizada y tickets.
-- *"Me preguntan mucho si esta planta es tóxica para perritos"* → iconos en cada card.
+- No alcanzaba a copiar el catálogo a Instagram cada vez que llegaba algo nuevo → catálogo público sincronizado con Firestore.
+- Se perdían los Post-it con las direcciones de delivery → panel de pedidos con ruta optimizada y tickets.
+- Preguntaban mucho si una planta es tóxica para perritos → etiquetas en cada card.
 
 <div align="center">
   <img src="public/docs/01-catalogo-publico.png" alt="Catálogo público" width="380" />
