@@ -339,32 +339,44 @@ function DifficultyBadge({ level }: { readonly level: "facil" | "media" | "dific
       drops: 1,
       color: "text-sky-600 bg-sky-50 border-sky-200",
       label: "Fácil de cuidar",
+      // Texto corto para la pill: en la tarjeta no hay ancho para la frase
+      // completa, pero la frase sigue en el `title` y en el lector de
+      // pantalla.
+      corto: "Fácil",
     },
     media: {
       drops: 2,
       color: "text-amber-600 bg-amber-50 border-amber-200",
       label: "Dificultad media",
+      corto: "Media",
     },
     dificil: {
       drops: 3,
       color: "text-rose-600 bg-rose-50 border-rose-200",
       label: "Difícil de cuidar",
+      corto: "Exigente",
     },
   }[level];
 
   return (
     <div
       title={cfg.label}
-      className={`h-7 sm:h-8 flex items-center gap-0.5 px-2 rounded-full bg-white/90 backdrop-blur-sm border shadow-sm ${cfg.color}`}
+      className={`h-7 sm:h-8 flex items-center gap-1 pl-1.5 pr-2 rounded-full bg-white/90 backdrop-blur-sm border shadow-sm ${cfg.color}`}
     >
-      {Array.from({ length: cfg.drops }).map((_, i) => (
-        <Droplet
-          key={i}
-          size={12}
-          strokeWidth={2.5}
-          className="fill-current"
-        />
-      ))}
+      <span className="flex items-center gap-0.5" aria-hidden="true">
+        {Array.from({ length: cfg.drops }).map((_, i) => (
+          <Droplet
+            key={i}
+            size={11}
+            strokeWidth={2.5}
+            className="fill-current"
+          />
+        ))}
+      </span>
+      <span className="text-[10px] sm:text-[11px] font-bold leading-none">
+        {cfg.corto}
+      </span>
+      <span className="sr-only">{cfg.label}</span>
     </div>
   );
 }
@@ -374,23 +386,37 @@ function PetBadge({ level }: { readonly level: "apta" | "moderada" | "toxica" })
     apta: {
       color: "text-emerald-600 bg-emerald-50 border-emerald-200",
       label: "Apta para mascotas",
+      // Solo las tóxicas llevan texto: es el dato que conviene que se lea
+      // sin pasar el dedo por encima. Las otras dos quedan como icono para
+      // que las dos pills juntas no se coman la foto.
+      corto: null as string | null,
     },
     moderada: {
       color: "text-amber-600 bg-amber-50 border-amber-200",
       label: "Riesgo moderado para mascotas",
+      corto: null as string | null,
     },
     toxica: {
       color: "text-rose-600 bg-rose-50 border-rose-200",
       label: "Tóxica para mascotas",
+      corto: "Tóxica" as string | null,
     },
   }[level];
 
   return (
     <div
       title={cfg.label}
-      className={`h-7 w-7 sm:h-8 sm:w-8 flex items-center justify-center rounded-full bg-white/90 backdrop-blur-sm border shadow-sm ${cfg.color}`}
+      className={`h-7 sm:h-8 flex items-center justify-center gap-1 rounded-full bg-white/90 backdrop-blur-sm border shadow-sm ${
+        cfg.corto ? "pl-1.5 pr-2" : "w-7 sm:w-8"
+      } ${cfg.color}`}
     >
-      <MdOutlinePets size={18} className="text-current" />
+      <MdOutlinePets size={17} className="text-current shrink-0" aria-hidden="true" />
+      {cfg.corto && (
+        <span className="text-[10px] sm:text-[11px] font-bold leading-none">
+          {cfg.corto}
+        </span>
+      )}
+      <span className="sr-only">{cfg.label}</span>
     </div>
   );
 }

@@ -8,12 +8,14 @@ import Image from "next/image";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "./firebaseConfig";
 import Link from "next/link";
-import { Search, X, Truck, Droplet, Info, MapPin, ChevronDown } from "lucide-react";
-import { MdOutlinePets } from "react-icons/md";
+import { Search, X, Truck, MapPin } from "lucide-react";
 import { CartProvider } from "./context/CartContext";
 import CartDrawer from "./components/cart-drawer";
 import PlantChat from "./components/plant-chat";
-import { Modal } from "./components/ui";
+import FondoMacetas from "./components/fondo-macetas";
+import CuidadosYFaq from "./components/cuidados-y-faq";
+import BotonHojas from "./components/boton-hojas";
+import estilosFiltro from "./components/filtro-categoria.module.css";
 import { useRouter } from "next/navigation";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./firebaseConfig";
@@ -51,6 +53,24 @@ interface Planta {
     disponible: boolean;
   };
 }
+
+/**
+ * Filtros que cubren más de una categoría del catálogo.
+ *
+ * Las plantas se siguen guardando con su categoría propia en Firebase; esto
+ * solo junta varias bajo un mismo botón. Un filtro que no esté acá busca
+ * por su propio nombre.
+ */
+const CATEGORIAS_DEL_FILTRO: Record<string, readonly string[]> = {
+  CACTUS_SUCULENTAS: ["CACTUS", "SUCULENTAS"],
+};
+
+/** Nombre visible de cada filtro. El resto se capitaliza solo. */
+const ETIQUETA_FILTRO: Record<string, string> = {
+  TODAS: "Todas",
+  COLECCION: "Colección",
+  CACTUS_SUCULENTAS: "Cactus y sucus",
+};
 
 export default function Home() {
   const [plantas, setPlantas] = useState<Planta[]>([]);
@@ -108,34 +128,28 @@ export default function Home() {
   const categorias = [
     "TODAS",
     "OFERTAS",
-    "CACTUS",
-    "SUCULENTAS",
+    "CACTUS_SUCULENTAS",
     "INTERIOR",
     "EXTERIOR",
     "COLECCION",
     "IMPLEMENTOS",
   ];
 
-  const CATEGORIA_EMOJI: Record<string, string> = {
-    TODAS: "✨",
-    OFERTAS: "🔥",
-    CACTUS: "🌵",
-    SUCULENTAS: "🌱",
-    INTERIOR: "🪴",
-    EXTERIOR: "☀️",
-    COLECCION: "💎",
-    IMPLEMENTOS: "🪢",
-  };
-
   const plantasFiltradas = ordenarCatalogo(
     plantas.filter((planta) => {
       const disponible = estaDisponible(planta);
+      // Un filtro puede cubrir más de una categoría del catálogo: "Cactus y
+      // sucus" es un solo botón pero las plantas siguen guardadas con su
+      // categoría propia, así que acepta las dos.
+      const categoriasDelFiltro = CATEGORIAS_DEL_FILTRO[categoriaActiva] ?? [
+        categoriaActiva,
+      ];
       const coincideCategoria =
         categoriaActiva === "TODAS" ||
         (categoriaActiva === "OFERTAS"
           ? planta.oferta?.activa === true
-          : planta.categorias?.some(
-              (c) => c.toUpperCase() === categoriaActiva.toUpperCase(),
+          : planta.categorias?.some((c) =>
+              categoriasDelFiltro.includes(c.toUpperCase()),
             ));
       const coincideBusqueda =
         busqueda.trim() === "" ||
@@ -172,7 +186,6 @@ export default function Home() {
   // SEGURIDAD
   const [logoClicks, setLogoClicks] = useState(0);
   const [isChatOpen, setIsChatOpen] = useState(false);
-  const [isGuideOpen, setIsGuideOpen] = useState(false);
 
   // Cinco clics en el logo llevan al panel, donde se entra con la cuenta.
   // Ya no hay clave acá: la que había viajaba en el bundle a la vista de todos.
@@ -188,8 +201,9 @@ export default function Home() {
 
   return (
     <CartProvider>
+      <FondoMacetas />
       <main
-        className="min-h-screen bg-milokira-crema patron-muro px-2 pb-8 overflow-x-hidden"
+        className="relative z-10 min-h-screen px-2 pb-8 overflow-x-hidden"
         style={{ fontFamily: "var(--font-quicksand), system-ui, sans-serif" }}
       >
         {isAdmin && (
@@ -347,230 +361,98 @@ export default function Home() {
 
         {/* Banner ilustrado */}
         <section className="relative max-w-7xl mx-auto mt-2 sm:mt-3 mb-8 sm:mb-10 px-2 sm:px-4">
-          <div className="relative w-full sm:aspect-[5/2] sm:max-h-[540px] overflow-hidden sm:rounded-[40px] sm:shadow-xl sm:shadow-milokira-verde/10 sm:border sm:border-white/60">
-            <Image
-              src="/img/header.jpg"
-              alt="Hojas y plantas ilustradas"
-              fill
-              priority
-              sizes="(max-width: 768px) 100vw, 1280px"
-              className="hidden sm:block object-cover opacity-80"
+          {/* Solo texto, centrado y bajo a propósito: el catálogo es lo que
+              la clienta vino a ver, así que no hay que hacerla scrollear
+              para llegar. Las plantas ya están en el patrón del fondo. */}
+          <div className="relative w-full px-5 py-6 sm:px-8 sm:py-7">
+            {/* Velo de crema: sin la caja blanca, el patrón de plantas
+                pasaba justo por detrás de las letras y le comía la
+                legibilidad al título. */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_48%_58%_at_50%_45%,rgba(247,244,235,0.82)_0%,rgba(247,244,235,0.45)_55%,rgba(247,244,235,0)_80%)]"
             />
-
-            {/* Hojitas decorativas flotantes */}
-            <span
+            {/* Destello lila encima del velo. Va difuminado hasta
+                transparente, así que no se le ve borde: solo tiñe el fondo
+                justo donde está el título. */}
+            <div
               aria-hidden="true"
-              className="pointer-events-none absolute top-4 left-3 sm:top-8 sm:left-12 text-milokira-verde/40 animate-float-slow"
-              style={{ animationDelay: "0s" }}
-            >
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z" />
-              </svg>
-            </span>
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute top-6 right-4 sm:top-12 sm:right-16 text-milokira-lila/60 animate-float-slow"
-              style={{ animationDelay: "1.2s" }}
-            >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 22C7.03 22 3 17.97 3 13c0-3.66 2.13-6.83 5.27-8.21A9.96 9.96 0 0112 4c.97 0 1.92.14 2.82.41C18.74 5.66 21 9.05 21 13c0 4.97-4.03 9-9 9zm-1-2c4.42 0 8-3.58 8-8 0-3.04-1.7-5.7-4.2-7.03C12.13 4.36 9.32 5.96 7.4 8.4 5.5 10.84 4.5 13.83 5 17c.45 1.83 2.93 3 6 3z" />
-              </svg>
-            </span>
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-6 left-5 sm:bottom-12 sm:left-20 text-milokira-verde/30 animate-float-slow"
-              style={{ animationDelay: "2.4s" }}
-            >
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z" />
-              </svg>
-            </span>
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-8 right-6 sm:bottom-16 sm:right-24 text-milokira-lila/40 animate-float-slow"
-              style={{ animationDelay: "3.6s" }}
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z" />
-              </svg>
-            </span>
-
-            {/* Contenido central del banner */}
-            <div className="sm:absolute sm:inset-0 flex items-center justify-center py-6 sm:py-0">
-              <div className="text-center px-6 relative z-10">
-                <h1
-                  className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight text-stone-800 leading-[1.05] drop-shadow-sm"
-                  style={{ fontFamily: "var(--font-fredoka), system-ui, sans-serif" }}
-                >
-                  {/* El buscador necesita leer el rubro y la ciudad en el H1.
-                      `sr-only` lo deja disponible para Google y los lectores
-                      de pantalla sin cambiar lo que se ve. */}
-                  <span className="sr-only">
-                    Milokira, vivero y venta de plantas en Talca, Región del
-                    Maule.{" "}
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_52%_62%_at_50%_42%,rgba(236,212,255,0.5)_0%,rgba(236,212,255,0.24)_45%,rgba(236,212,255,0)_75%)]"
+            />
+            <div className="relative text-center">
+              <h1
+                className="text-[1.75rem] sm:text-4xl md:text-[2.75rem] font-black tracking-tight text-stone-800 leading-[1.1] text-balance"
+                style={{ fontFamily: "var(--font-geist-sans), system-ui, sans-serif" }}
+              >
+                {/* El buscador necesita leer la marca y la ciudad en el H1,
+                    que el título visible ya no nombra. `sr-only` lo deja
+                    disponible para Google y los lectores de pantalla sin
+                    cambiar lo que se ve. */}
+                <span className="sr-only">
+                  Milokira, vivero en Talca, Región del Maule.{" "}
+                </span>
+                <span className="block">Catálogo de plantas</span>
+                {/* `whitespace-nowrap`: si la frase se parte en dos líneas,
+                    el subrayado lila queda solo bajo la última. */}
+                <span className="relative inline-block mt-0.5 sm:mt-1 whitespace-nowrap text-[1.35rem] sm:text-[inherit]">
+                  <span className="relative z-10 text-milokira-verde">
+                    Elige la que más te guste 🌿
                   </span>
-                  <span className="block">Elige tu próxima</span>
-                  <span className="relative inline-block mt-1 sm:mt-2">
-                    <span className="relative z-10 text-milokira-verde">
-                      plantita 🌿
-                    </span>
-                    <span className="absolute inset-x-0 bottom-1 sm:bottom-2 h-3 sm:h-4 bg-milokira-lila/60 -z-0 rounded-full" />
-                  </span>
-                </h1>
-                <p className="mt-3 sm:mt-3 text-stone-600 text-base sm:text-sm md:text-base font-medium italic max-w-xs sm:max-w-md mx-auto leading-snug">
-                  Con cariño desde Talca para toda tu casa.
-                  <br className="hidden sm:block" />{" "}
-                  Inspirado en nuestros tres peludos: Milo, Loki y Kira 🐾
+                  <span className="absolute inset-x-0 bottom-1 h-2.5 sm:h-3 bg-milokira-lila/60 -z-0 rounded-full" />
+                </span>
+              </h1>
+              <p className="mt-2.5 text-stone-600 text-sm sm:text-base font-medium max-w-md mx-auto leading-snug">
+                Las elegimos, las criamos y te las llevamos — con tres perros
+                supervisando 🐾
+              </p>
+
+              {/* Chip de ubicación + envíos bajo el hero */}
+              <a
+                href="#ubicacion"
+                className="mt-3.5 inline-flex flex-wrap items-center justify-center gap-2 bg-white/80 backdrop-blur-sm border border-milokira-verde/30 rounded-full px-3 sm:px-4 py-1.5 shadow-sm hover:bg-white hover:scale-105 transition-all"
+                title="Ver ubicación en el mapa"
+              >
+                <span className="inline-flex items-center gap-1 text-milokira-verde text-xs sm:text-sm font-bold">
+                  <MapPin size={14} strokeWidth={2.5} />
+                  Bicentenario, Talca
+                </span>
+                <span className="text-stone-300">·</span>
+                <span className="inline-flex items-center gap-1 text-stone-600 text-xs sm:text-sm font-medium">
+                  <Truck size={14} strokeWidth={2.5} className="text-milokira-verde" />
+                  Envíos a todo Chile
+                </span>
+              </a>
+
+              {/* Solo aparece cuando hay fecha: las plantas cargadas antes
+                  de que existiera el campo no tienen ninguna. */}
+              {actualizado && (
+                <p className="mt-2 text-[11px] sm:text-xs text-stone-500 font-medium">
+                  Catálogo actualizado {textoActualizacion(actualizado)}
                 </p>
-
-                {/* Chip de ubicación + envíos bajo el hero */}
-                <a
-                  href="#ubicacion"
-                  className="mt-4 sm:mt-5 inline-flex flex-wrap items-center justify-center gap-2 bg-white/80 backdrop-blur-sm border border-milokira-verde/30 rounded-full px-3 sm:px-4 py-1.5 sm:py-2 shadow-sm hover:bg-white hover:scale-105 transition-all"
-                  title="Ver ubicación en el mapa"
-                >
-                  <span className="inline-flex items-center gap-1 text-milokira-verde text-xs sm:text-sm font-bold">
-                    <MapPin size={14} strokeWidth={2.5} />
-                    Bicentenario, Talca
-                  </span>
-                  <span className="text-stone-300">·</span>
-                  <span className="inline-flex items-center gap-1 text-stone-600 text-xs sm:text-sm font-medium">
-                    <Truck size={14} strokeWidth={2.5} className="text-milokira-verde" />
-                    Envíos a todo Chile
-                  </span>
-                </a>
-
-                {/* Solo aparece cuando hay fecha: las plantas cargadas antes
-                    de que existiera el campo no tienen ninguna. */}
-                {actualizado && (
-                  <p className="mt-2 text-[11px] sm:text-xs text-stone-500 font-medium">
-                    Catálogo actualizado {textoActualizacion(actualizado)}
-                  </p>
-                )}
-              </div>
+              )}
             </div>
+
           </div>
         </section>
 
-        {/* Botón de guía (solo mobile) */}
-
-        {/* Leyenda de iconos — solo desktop */}
-        <div className="max-w-3xl mx-auto mb-5 sm:mb-7 px-4 hidden sm:block">
-          <div className="bg-white/70 backdrop-blur-sm border border-stone-200 rounded-2xl px-4 py-3 shadow-sm space-y-3">
-            <p className="text-[10px] sm:text-[11px] font-bold text-stone-500 uppercase tracking-wider text-center">
-              Guía de iconos
-            </p>
-
-            {/* Dificultad */}
-            <div>
-              <p className="text-[10px] sm:text-[11px] font-bold text-stone-600 mb-1.5 text-center sm:text-left">
-                💧 Dificultad de cuidado
-              </p>
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1.5 text-[11px] sm:text-xs text-stone-600">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-600">
-                    <Droplet
-                      size={11}
-                      strokeWidth={2.5}
-                      className="fill-current"
-                    />
-                  </span>
-                  <span className="font-medium">Fácil</span>
-                  <span className="text-stone-400">— resistente</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-600">
-                    <Droplet
-                      size={11}
-                      strokeWidth={2.5}
-                      className="fill-current"
-                    />
-                    <Droplet
-                      size={11}
-                      strokeWidth={2.5}
-                      className="fill-current"
-                    />
-                  </span>
-                  <span className="font-medium">Media</span>
-                  <span className="text-stone-400">— riego regular</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-600">
-                    <Droplet
-                      size={11}
-                      strokeWidth={2.5}
-                      className="fill-current"
-                    />
-                    <Droplet
-                      size={11}
-                      strokeWidth={2.5}
-                      className="fill-current"
-                    />
-                    <Droplet
-                      size={11}
-                      strokeWidth={2.5}
-                      className="fill-current"
-                    />
-                  </span>
-                  <span className="font-medium">Difícil</span>
-                  <span className="text-stone-400">— necesita cuidados</span>
-                </span>
-              </div>
-            </div>
-
-            {/* Mascotas */}
-            <div>
-              <p className="text-[10px] sm:text-[11px] font-bold text-stone-600 mb-1.5 text-center sm:text-left">
-                🐾 Compatibilidad con mascotas
-              </p>
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1.5 text-[11px] sm:text-xs text-stone-600">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600">
-                    <MdOutlinePets size={13} />
-                  </span>
-                  <span className="font-medium">Apta</span>
-                  <span className="text-stone-400">— segura</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-amber-50 border border-amber-200 text-amber-600">
-                    <MdOutlinePets size={13} />
-                  </span>
-                  <span className="font-medium">Riesgo</span>
-                  <span className="text-stone-400">— irritación leve</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-rose-50 border border-rose-200 text-rose-600">
-                    <MdOutlinePets size={13} />
-                  </span>
-                  <span className="font-medium">Tóxica</span>
-                  <span className="text-stone-400">— mantener lejos</span>
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="mb-8 sm:mb-10 max-w-6xl mx-auto flex sm:flex-wrap sm:justify-center gap-2.5 sm:gap-3 px-4 sm:px-8 py-2 overflow-x-auto scrollbar-hide snap-x snap-mandatory">
+        {/* Los filtros llevan un halo de 4px alrededor del borde, así que
+            necesitan más separación y más aire vertical que unas pills
+            normales: con menos, los halos de dos filtros vecinos se pisan
+            y el de arriba queda cortado. */}
+        <div className="mb-8 sm:mb-10 max-w-3xl mx-auto flex sm:flex-wrap sm:justify-center gap-4 sm:gap-5 px-5 sm:px-8 py-3 overflow-x-auto scrollbar-hide snap-x snap-mandatory">
           {categorias.map((categoria) => {
             const activa = categoriaActiva === categoria;
-            const emoji = CATEGORIA_EMOJI[categoria] || "✨";
             const label =
-              categoria === "TODAS"
-                ? "Todas"
-                : categoria === "COLECCION"
-                  ? "Colección"
-                  : categoria.charAt(0) + categoria.slice(1).toLowerCase();
+              ETIQUETA_FILTRO[categoria] ??
+              categoria.charAt(0) + categoria.slice(1).toLowerCase();
             return (
               <button
                 key={categoria}
+                type="button"
                 onClick={() => setCategoriaActiva(categoria)}
-                className={`shrink-0 snap-start inline-flex items-center gap-1.5 px-4 py-2 rounded-full font-bold text-xs sm:text-sm transition-all duration-200 hover:scale-105 active:scale-95 ${
-                  activa
-                    ? "bg-milokira-verde text-white shadow-lg shadow-milokira-verde/40 border-2 border-milokira-verde"
-                    : "bg-white text-stone-600 border-2 border-stone-200 hover:border-milokira-verde/40 hover:text-milokira-verde"
-                }`}
+                aria-pressed={activa}
+                className={`${estilosFiltro.filtro} ${activa ? estilosFiltro.activo : ""}`}
               >
-                <span className="text-sm">{emoji}</span>
                 {label}
               </button>
             );
@@ -640,7 +522,7 @@ export default function Home() {
 
         <div
           id="catalogo"
-          className={`scroll-mt-24 grid ${categoriaActiva === "IMPLEMENTOS" ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" : "grid-cols-2 lg:grid-cols-3"} gap-3 sm:gap-8 max-w-6xl mx-auto`}
+          className={`scroll-mt-24 grid ${categoriaActiva === "IMPLEMENTOS" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2"} gap-3 sm:gap-6 max-w-3xl mx-auto px-3 sm:px-6`}
         >
           {isLoadingData &&
             Array(6)
@@ -662,41 +544,30 @@ export default function Home() {
             ))}
         </div>
 
-        {/* Botón "Ver más" */}
+        {/* Botón "Ver más". El `isolate` le da stacking context propio: las
+            hojas del botón van con z-index negativo y sin esto se esconden
+            detrás del fondo de la página en vez de detrás del botón. */}
         {!isLoadingData && plantasFiltradas.length > visibleCount && (
-          <div className="max-w-3xl mx-auto mt-8 sm:mt-10 px-4 flex flex-col items-center gap-2">
-            <button
-              type="button"
+          <div className="isolate max-w-3xl mx-auto mt-8 sm:mt-10 px-4 flex flex-col items-center gap-2">
+            <BotonHojas
               onClick={() =>
                 setVisibleCount((c) =>
                   Math.min(c + PAGE_SIZE, plantasFiltradas.length),
                 )
               }
-              className="inline-flex items-center gap-2 bg-white border-2 border-milokira-verde/40 text-milokira-verde hover:bg-milokira-verde hover:text-white font-bold px-6 py-3 rounded-full shadow-sm hover:shadow-lg hover:scale-105 active:scale-95 transition-all duration-300 text-sm sm:text-base"
             >
               Ver más plantitas
-              <ChevronDown size={18} strokeWidth={2.5} />
-            </button>
+            </BotonHojas>
             <span className="text-xs text-stone-500 font-medium">
               Mostrando {visibleCount} de {plantasFiltradas.length}
             </span>
           </div>
         )}
 
-        {/* Guía de iconos en mobile, al final del catálogo */}
-        <div className="max-w-3xl mx-auto mt-10 mb-4 px-4 sm:hidden">
-          <button
-            type="button"
-            onClick={() => setIsGuideOpen(true)}
-            className="w-full flex items-center justify-center gap-2 bg-white/70 backdrop-blur-sm border border-stone-200 rounded-2xl px-4 py-2.5 shadow-sm text-stone-600 text-xs font-bold uppercase tracking-wider active:scale-[0.98] transition-all"
-          >
-            <Info size={14} className="text-milokira-verde" />
-            Guía de iconos
-          </button>
-        </div>
+        <CuidadosYFaq />
 
-        <footer className="mt-20 bg-white/80 backdrop-blur-md border-t-2 border-milokira-lila/30 -mx-2 px-2 rounded-t-[40px]">
-          <div className="max-w-6xl mx-auto py-8 sm:py-12">
+        <footer className="mt-20 bg-white/80 backdrop-blur-md border-t-2 border-milokira-lila/30 -mx-2 rounded-t-[40px]">
+          <div className="max-w-6xl mx-auto px-6 sm:px-10 py-10 sm:py-14">
             <div className="flex flex-col md:flex-row items-center md:items-start justify-between gap-8">
               {/* Info de envíos */}
               <div className="text-left space-y-3 text-sm text-gray-600 font-medium flex-1 w-full">
@@ -716,14 +587,15 @@ export default function Home() {
                   <span className="leading-relaxed">
                     Delivery{" "}
                     <strong className="text-milokira-verde">GRATIS</strong> en
-                    Bicentenario sobre $10.000 (valor adicional a otras zonas).
+                    Bicentenario sobre $15.000 (valor adicional a otras zonas).
                   </span>
                 </p>
 
                 <p className="flex items-start gap-2.5">
                   <span className="text-lg leading-tight shrink-0">📦</span>
                   <span className="leading-relaxed">
-                    Envíos a regiones por pagar.
+                    Envíos a regiones por pagar. A veces viajan sin maceta,
+                    solo con su tierra, para abaratar el envío.
                   </span>
                 </p>
 
@@ -812,7 +684,7 @@ export default function Home() {
             </div>
 
             {/* Línea divisora y créditos */}
-            <div className="border-t border-milokira-lila/20 mt-8 pt-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="border-t border-milokira-lila/20 mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
               <p className="text-gray-800 font-black tracking-widest uppercase text-sm">
                 Milokira{" "}
                 <span className="text-gray-400 font-normal text-xs">
@@ -834,100 +706,6 @@ export default function Home() {
           </div>
         </footer>
 
-        {/* Modal de guía de iconos (mobile) */}
-        <Modal
-          isOpen={isGuideOpen}
-          onClose={() => setIsGuideOpen(false)}
-          title="Guía de iconos"
-        >
-            <div className="space-y-4 text-left">
-
-              <div>
-                <p className="text-xs font-bold text-stone-600 mb-2">
-                  💧 Dificultad de cuidado
-                </p>
-                <div className="space-y-2 text-sm text-stone-600">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-600">
-                      <Droplet
-                        size={12}
-                        strokeWidth={2.5}
-                        className="fill-current"
-                      />
-                    </span>
-                    <span className="font-medium">Fácil</span>
-                    <span className="text-stone-400">— resistente</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-600">
-                      <Droplet
-                        size={12}
-                        strokeWidth={2.5}
-                        className="fill-current"
-                      />
-                      <Droplet
-                        size={12}
-                        strokeWidth={2.5}
-                        className="fill-current"
-                      />
-                    </span>
-                    <span className="font-medium">Media</span>
-                    <span className="text-stone-400">— riego regular</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-600">
-                      <Droplet
-                        size={12}
-                        strokeWidth={2.5}
-                        className="fill-current"
-                      />
-                      <Droplet
-                        size={12}
-                        strokeWidth={2.5}
-                        className="fill-current"
-                      />
-                      <Droplet
-                        size={12}
-                        strokeWidth={2.5}
-                        className="fill-current"
-                      />
-                    </span>
-                    <span className="font-medium">Difícil</span>
-                    <span className="text-stone-400">— necesita cuidados</span>
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <p className="text-xs font-bold text-stone-600 mb-2">
-                  🐾 Compatibilidad con mascotas
-                </p>
-                <div className="space-y-2 text-sm text-stone-600">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center justify-center h-7 w-7 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600">
-                      <MdOutlinePets size={14} />
-                    </span>
-                    <span className="font-medium">Apta</span>
-                    <span className="text-stone-400">— segura</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center justify-center h-7 w-7 rounded-full bg-amber-50 border border-amber-200 text-amber-600">
-                      <MdOutlinePets size={14} />
-                    </span>
-                    <span className="font-medium">Riesgo</span>
-                    <span className="text-stone-400">— irritación leve</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center justify-center h-7 w-7 rounded-full bg-rose-50 border border-rose-200 text-rose-600">
-                      <MdOutlinePets size={14} />
-                    </span>
-                    <span className="font-medium">Tóxica</span>
-                    <span className="text-stone-400">— mantener lejos</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-        </Modal>
       </main>
       <CartDrawer />
       <PlantChat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />

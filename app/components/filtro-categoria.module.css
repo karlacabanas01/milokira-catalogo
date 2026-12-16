@@ -1,0 +1,85 @@
+/*
+ * From Uiverse.io by Praashoo7 - https://uiverse.io/Praashoo7/clever-turtle-2
+ * MIT License, Copyright (c) Praashoo7 (Prashant)
+ *
+ * Adaptado a CSS Modules: el original apuntaba al selector `button` a secas,
+ * que acá habría pisado todos los botones del sitio. Los beiges originales
+ * (#DAA06D sobre #EADDCA) se cambiaron por el crema y el verde de la marca.
+ * El padding se redujo bastante: el original es un botón suelto y ancho, y
+ * acá son ocho filtros que tienen que entrar en una fila.
+ */
+
+.filtro {
+  flex-shrink: 0;
+  scroll-snap-align: start;
+  display: inline-flex;
+  align-items: center;
+  outline: none;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-milokira-verde, #8da781);
+  background-color: #fdfcf8;
+  border: 2px dashed var(--color-milokira-verde, #8da781);
+  border-radius: 15px;
+  /* El doble box-shadow es lo que le da el aire característico: el primero
+     es un halo del color del fondo, el segundo la sombra real. */
+  box-shadow:
+    0 0 0 4px #fdfcf8,
+    2px 2px 4px 2px rgb(0 0 0 / 0.18);
+  cursor: pointer;
+  transition:
+    0.1s ease-in-out,
+    0.4s color;
+}
+
+.filtro:hover {
+  color: #5f7550;
+  border-color: #5f7550;
+}
+
+.filtro:active {
+  transform: translateX(0.1em) translateY(0.1em);
+  box-shadow:
+    0 0 0 4px #fdfcf8,
+    1.5px 1.5px 2.5px 1.5px rgb(0 0 0 / 0.18);
+}
+
+/* La categoría elegida va en verde sólido, con el punteado en crema para
+   que el contorno siga leyéndose sobre el relleno. */
+.activo {
+  color: #fff;
+  background-color: var(--color-milokira-verde, #8da781);
+  border-color: #f7f4eb;
+  box-shadow:
+    0 0 0 4px var(--color-milokira-verde, #8da781),
+    2px 2px 4px 2px rgb(0 0 0 / 0.22);
+}
+
+.activo:hover {
+  color: #fff;
+  border-color: #f7f4eb;
+}
+
+.activo:active {
+  box-shadow:
+    0 0 0 4px var(--color-milokira-verde, #8da781),
+    1.5px 1.5px 2.5px 1.5px rgb(0 0 0 / 0.22);
+}
+
+@media (min-width: 640px) {
+  .filtro {
+    font-size: 14px;
+    padding: 9px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filtro {
+    transition: none;
+  }
+
+  .filtro:active {
+    transform: none;
+  }
+}

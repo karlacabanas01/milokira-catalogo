@@ -2,10 +2,18 @@
 
 html {
   scroll-behavior: smooth;
+  /* El corte horizontal va en `html`, no en `body`: un `overflow` distinto
+     de `visible` en `body` hace que los hijos `fixed` se recorten contra él
+     en vez de contra la ventana, y eso se come las franjas del fondo. */
+  overflow-x: hidden;
 }
 
+/* El crema de fondo va acá para que el `<main>` del catálogo pueda quedar
+   transparente y dejar ver las franjas ilustradas que van detrás.
+   Valor literal y no `var(--color-milokira-crema)` porque `@theme` se
+   declara más abajo y la variable todavía no existe en este punto. */
 body {
-  overflow-x: hidden;
+  background-color: #f7f4eb;
 }
 
 @theme {
@@ -53,6 +61,8 @@ body {
   z-index: 70;
 }
 
+/* Solo la usa el admin. El catálogo público va sin muro, con las franjas
+   ilustradas de fondo. */
 .patron-muro {
   background-color: var(--color-milokira-crema);
   background-image: url("data:image/svg+xml,%3Csvg width='42' height='44' viewBox='0 0 42 44' xmlns='http://www.w3.org/2000/svg'%3E%3Cg id='Page-1' fill='none' fill-rule='evenodd'%3E%3Cg id='brick-wall' fill='%23ecd4ff' fill-opacity='0.4'%3E%3Cpath d='M0 0h42v44H0V0zm1 1h40v20H1V1zM0 23h20v20H0V23zm22 0h20v20H22V23z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
