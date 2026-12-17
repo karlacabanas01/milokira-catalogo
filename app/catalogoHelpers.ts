@@ -42,23 +42,17 @@ export const compararNombres = (a: string, b: string): number =>
   });
 
 /**
- * Ordena el catálogo: primero lo disponible, después lo agotado, y cada grupo
- * alfabético.
+ * Ordena el catálogo por el criterio elegido, alfabético por defecto.
  *
- * Las agotadas van al final porque el catálogo se recorre para comprar: lo que
- * no hay estorba arriba, pero sirve abajo para ver el surtido completo.
+ * Disponibles y agotadas van mezcladas en una sola lista: así se lee el
+ * surtido completo en orden y se ve de una qué especies se trabajan, aunque
+ * alguna esté agotada hoy. Cada tarjeta ya avisa su estado.
  */
 export const ordenarCatalogo = <T extends PlantaOrdenable>(
   plantas: T[],
   orden: OrdenCatalogo = "destacados",
 ): T[] =>
   [...plantas].sort((a, b) => {
-    // Lo agotado va último en cualquier orden: el catálogo se recorre para
-    // comprar, así que lo que no hay estorba arriba sin importar el criterio.
-    const dispA = estaDisponible(a);
-    const dispB = estaDisponible(b);
-    if (dispA !== dispB) return dispA ? -1 : 1;
-
     const desempate = compararPorCriterio(a, b, orden);
     // Alfabético como último desempate: sin esto, dos plantas del mismo
     // precio o sin fecha quedarían en el orden que vino de Firebase, que

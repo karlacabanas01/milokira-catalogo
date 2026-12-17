@@ -157,7 +157,8 @@ export default function Home() {
       const coincideBusqueda =
         busqueda.trim() === "" ||
         planta.nombre.toLowerCase().includes(busqueda.toLowerCase());
-      // En modo admin se ven todas (incluso las agotadas); en público solo las disponibles.
+      // En modo admin se ven todas, mezcladas con las disponibles en el
+      // mismo orden alfabético; en público solo lo que se puede comprar.
       const visiblePorEstado = isAdmin || disponible;
       return visiblePorEstado && coincideCategoria && coincideBusqueda;
     }),

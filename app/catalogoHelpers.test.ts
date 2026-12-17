@@ -71,15 +71,15 @@ describe("compararNombres", () => {
 });
 
 describe("ordenarCatalogo", () => {
-  it("pone las agotadas al final", () => {
+  it("mezcla agotadas y disponibles en un solo orden alfabético", () => {
     const r = ordenarCatalogo([
-      planta("Aloe", 0),
       planta("Zamia", 5),
+      planta("Aloe", 0),
     ]);
-    expect(r.map((p) => p.nombre)).toEqual(["Zamia", "Aloe"]);
+    expect(r.map((p) => p.nombre)).toEqual(["Aloe", "Zamia"]);
   });
 
-  it("ordena alfabéticamente dentro de cada grupo", () => {
+  it("el estado no altera el orden alfabético", () => {
     const r = ordenarCatalogo([
       planta("Zamia", 3),
       planta("Begonia", 0),
@@ -88,18 +88,18 @@ describe("ordenarCatalogo", () => {
     ]);
     expect(r.map((p) => p.nombre)).toEqual([
       "Aloe",
-      "Zamia",
       "Begonia",
       "Yuca",
+      "Zamia",
     ]);
   });
 
-  it("trata la marcada como no disponible igual que la sin stock", () => {
+  it("la marcada como no disponible tampoco se va al final", () => {
     const r = ordenarCatalogo([
-      planta("Aloe", 10, false),
       planta("Zamia", 1),
+      planta("Aloe", 10, false),
     ]);
-    expect(r.map((p) => p.nombre)).toEqual(["Zamia", "Aloe"]);
+    expect(r.map((p) => p.nombre)).toEqual(["Aloe", "Zamia"]);
   });
 
   it("no muta el arreglo original", () => {
@@ -137,7 +137,7 @@ describe("stock cero vs marca de no disponible", () => {
     expect(estaDisponible(p)).toBe(false);
   });
 
-  it("las agotadas por stock van al final junto a las marcadas", () => {
+  it("las dos formas de estar agotada se ordenan como cualquier otra", () => {
     const r = ordenarCatalogo([
       planta("Yuca", 0, true),
       planta("Zamia", 4),
@@ -145,10 +145,10 @@ describe("stock cero vs marca de no disponible", () => {
       planta("Begonia", 2),
     ]);
     expect(r.map((p) => p.nombre)).toEqual([
-      "Begonia",
-      "Zamia",
       "Aloe",
+      "Begonia",
       "Yuca",
+      "Zamia",
     ]);
   });
 });
@@ -357,16 +357,16 @@ describe("ordenarCatalogo con criterio", () => {
     expect(nombres(ordenarCatalogo(ps, "nuevo"))).toEqual(["Buena", "Rota"]);
   });
 
-  it("lo agotado va al final aunque sea lo más barato", () => {
+  it("una agotada barata aparece antes que una disponible cara", () => {
     const agotada: PlantaOrdenable = {
       nombre: "Agotada barata",
       stock: 0,
       precio: { disponible: true, valor: 1000 },
     };
-    const ps = [agotada, conPrecio("Disponible cara", 50000)];
+    const ps = [conPrecio("Disponible cara", 50000), agotada];
     expect(nombres(ordenarCatalogo(ps, "precio-asc"))).toEqual([
-      "Disponible cara",
       "Agotada barata",
+      "Disponible cara",
     ]);
   });
 
