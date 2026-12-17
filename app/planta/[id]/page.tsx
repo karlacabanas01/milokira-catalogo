@@ -172,6 +172,11 @@ export default async function PaginaPlanta({
                   Oferta −{oferta.porcentaje}%
                 </span>
               )}
+              {hayStock && planta.stock === 1 && (
+                <span className="absolute bottom-3 left-3 bg-amber-500 text-white text-xs font-black px-3 py-1 rounded-full uppercase tracking-wide">
+                  Última unidad
+                </span>
+              )}
             </div>
 
             <div className="p-5 sm:p-6 flex flex-col">

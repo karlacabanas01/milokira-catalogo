@@ -84,6 +84,7 @@ export default function PlantCard({ planta, isAdmin, onEdit }: PlantCardProps) {
   const { addItem } = useCart();
   // Mismo criterio que el orden del catálogo: sin stock está agotada.
   const estaDisponible = disponibleEnCatalogo(planta);
+  const esUltimaUnidad = estaDisponible && planta.stock === 1;
   const esTutor = categorias?.some((c) => c.toUpperCase() === "IMPLEMENTOS");
 
   const agregarAlCarrito = () => {
@@ -241,6 +242,14 @@ export default function PlantCard({ planta, isAdmin, onEdit }: PlantCardProps) {
                   -{oferta.porcentaje}%
                 </span>
               )}
+            </span>
+          )}
+
+          {/* Última unidad: el aviso sale del stock, no de una marca
+              aparte, así que desaparece solo cuando llega reposición. */}
+          {esUltimaUnidad && !isAdmin && (
+            <span className="inline-flex items-center gap-1 bg-amber-500 text-white text-[9px] sm:text-xs font-black px-1.5 py-0.5 sm:px-2 rounded-full shadow-md uppercase tracking-wide leading-none">
+              Última unidad
             </span>
           )}
         </div>

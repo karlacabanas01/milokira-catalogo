@@ -55,6 +55,24 @@ interface AgregarPlantaModalProps {
   plantaAEditar?: Planta | null;
 }
 
+/**
+ * Estado que muestra el selector al abrir una planta.
+ *
+ * Sale del stock y no de un campo aparte: una planta con una sola unidad
+ * es, por definición, la última. Así no hay dos datos que puedan
+ * contradecirse ni hay que acordarse de apagar una marca al reponer.
+ */
+export const estadoDesdeStock = (
+  planta: Pick<Planta, "stock" | "precio">,
+): "true" | "ultima" | "false" => {
+  if (planta.precio.disponible === false) return "false";
+  // Sin el campo no se sabe cuántas hay: las plantas cargadas antes de que
+  // existiera se tratan como disponibles, nunca como la última unidad.
+  if (planta.stock === undefined) return "true";
+  if (planta.stock <= 0) return "false";
+  return planta.stock === 1 ? "ultima" : "true";
+};
+
 export default function AgregarPlantaModal({
   isOpen,
   onClose,
@@ -112,8 +130,9 @@ export default function AgregarPlantaModal({
           ? plantaAEditar.oferta.precioOriginal.toString()
           : plantaAEditar.precio.valor.toString(),
         precioTipo: plantaAEditar.precio.tipo || "fijo",
-        disponible:
-          plantaAEditar.precio.disponible !== false ? "true" : "false",
+        // El estado sale del stock, no de un campo propio: con una sola
+        // unidad el selector abre en "Última unidad".
+        disponible: estadoDesdeStock(plantaAEditar),
         dificultad: plantaAEditar.dificultad || "media",
         aptaMascotas: plantaAEditar.aptaMascotas || "sin-info",
       });
@@ -383,18 +402,26 @@ export default function AgregarPlantaModal({
         precio: {
           valor: Number(formData.precioValor),
           tipo: formData.precioTipo,
-          disponible: formData.disponible === "true",
+          // "Última unidad" sigue siendo una planta a la venta: lo que la
+          // distingue es el stock en 1, no una marca aparte.
+          disponible: formData.disponible !== "false",
         },
       };
 
       // El catálogo esconde una planta si está marcada no disponible O si no
       // le queda stock. Marcarla disponible acá no alcanzaba: las que tenían
       // stock 0 seguían ocultas y parecía que el cambio no se guardaba.
-      const quedaDisponible = formData.disponible === "true";
       const stockActual = plantaAEditar?.stock ?? 0;
-      if (quedaDisponible && stockActual <= 0) {
+      if (formData.disponible === "ultima") {
+        // El estado es el stock: elegir "Última unidad" lo deja en 1, y
+        // cuando se venda la planta sale sola del catálogo.
         dataParaSubir.stock = 1;
-      } else if (!quedaDisponible && stockActual > 0) {
+      } else if (formData.disponible === "true" && stockActual <= 1) {
+        // Volver a "Disponible" desde última unidad o desde agotada tiene
+        // que levantar el stock, o la planta seguiría anunciándose como la
+        // última que queda.
+        dataParaSubir.stock = 2;
+      } else if (formData.disponible === "false" && stockActual > 0) {
         // Y al revés: marcarla agotada con stock arriba de cero la dejaba
         // igual de visible, porque el catálogo mira las dos condiciones.
         dataParaSubir.stock = 0;
@@ -430,7 +457,7 @@ export default function AgregarPlantaModal({
         dataParaSubir.precio = {
           valor: precioOferta,
           tipo: formData.precioTipo,
-          disponible: formData.disponible === "true",
+          disponible: formData.disponible !== "false",
         };
       } else {
         dataParaSubir.oferta = { activa: false, precioOriginal: 0, porcentaje: 0 };
@@ -773,6 +800,7 @@ export default function AgregarPlantaModal({
                 className={`${inputEstilo} font-medium`}
               >
                 <option value="true">🟢 Disponible</option>
+                <option value="ultima">🟡 Última unidad</option>
                 <option value="false">🔴 Agotado</option>
               </select>
             </div>
