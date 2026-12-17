@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   compararNombres,
+  coincideConBusqueda,
   estaDisponible,
   formatearNombre,
   ordenarCatalogo,
@@ -392,5 +393,63 @@ describe("ordenarCatalogo con criterio", () => {
     const ps = [conPrecio("Cara", 20000), conPrecio("Barata", 3000)];
     ordenarCatalogo(ps, "precio-asc");
     expect(nombres(ps)).toEqual(["Cara", "Barata"]);
+  });
+});
+
+describe("coincideConBusqueda", () => {
+  const monstera = {
+    nombre: "Monstera Deliciosa",
+    descripcion: "Planta de interior, hojas grandes. Tolera poca luz.",
+  };
+
+  it("encuentra por nombre", () => {
+    expect(coincideConBusqueda(monstera, "monstera")).toBe(true);
+  });
+
+  it("encuentra por descripción", () => {
+    expect(coincideConBusqueda(monstera, "poca luz")).toBe(true);
+    expect(coincideConBusqueda(monstera, "interior")).toBe(true);
+  });
+
+  it("no busca en las categorías: para eso están los filtros", () => {
+    const soloCategoria = { nombre: "Aloe", categorias: ["SUCULENTAS"] };
+    expect(coincideConBusqueda(soloCategoria, "suculentas")).toBe(false);
+  });
+
+  it("ignora tildes en los dos lados", () => {
+    const cactus = { nombre: "Cáctus Erizo", descripcion: "Pide mucho sol." };
+    expect(coincideConBusqueda(cactus, "cactus")).toBe(true);
+    expect(coincideConBusqueda(cactus, "CÁCTUS")).toBe(true);
+
+    const aloe = { nombre: "Aloe", descripcion: "Riego esporádico." };
+    expect(coincideConBusqueda(aloe, "esporadico")).toBe(true);
+  });
+
+  it("la ñ se puede escribir como n", () => {
+    const pequena = { nombre: "Monstera", descripcion: "Hoja pequeña." };
+    expect(coincideConBusqueda(pequena, "pequeña")).toBe(true);
+    // En el teclado del celular la ñ cuesta, así que conviene encontrarla
+    // igual aunque se escriba con n.
+    expect(coincideConBusqueda(pequena, "pequena")).toBe(true);
+  });
+
+  it("exige todas las palabras, aunque estén en campos distintos", () => {
+    expect(coincideConBusqueda(monstera, "monstera luz")).toBe(true);
+    expect(coincideConBusqueda(monstera, "monstera cactus")).toBe(false);
+  });
+
+  it("una búsqueda vacía trae todo", () => {
+    expect(coincideConBusqueda(monstera, "")).toBe(true);
+    expect(coincideConBusqueda(monstera, "   ")).toBe(true);
+  });
+
+  it("no rompe sin descripción", () => {
+    const pelada = { nombre: "Aloe" };
+    expect(coincideConBusqueda(pelada, "aloe")).toBe(true);
+    expect(coincideConBusqueda(pelada, "interior")).toBe(false);
+  });
+
+  it("encuentra aunque la palabra esté a medias", () => {
+    expect(coincideConBusqueda(monstera, "delic")).toBe(true);
   });
 });

@@ -20,6 +20,7 @@ import { useRouter } from "next/navigation";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./firebaseConfig";
 import {
+  coincideConBusqueda,
   estaDisponible,
   ordenarCatalogo,
   textoActualizacion,
@@ -154,9 +155,7 @@ export default function Home() {
           : planta.categorias?.some((c) =>
               categoriasDelFiltro.includes(c.toUpperCase()),
             ));
-      const coincideBusqueda =
-        busqueda.trim() === "" ||
-        planta.nombre.toLowerCase().includes(busqueda.toLowerCase());
+      const coincideBusqueda = coincideConBusqueda(planta, busqueda);
       // En modo admin se ven todas, mezcladas con las disponibles en el
       // mismo orden alfabético; en público solo lo que se puede comprar.
       const visiblePorEstado = isAdmin || disponible;
@@ -475,7 +474,7 @@ export default function Home() {
               type="text"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="Busca tu plantita 🔎"
+              placeholder="Busca por nombre o cómo es 🔎"
               className="relative w-full pl-11 pr-10 py-3.5 bg-white/80 backdrop-blur-sm border-2 border-milokira-verde/20 rounded-full text-sm text-gray-700 font-medium placeholder:text-milokira-verde/40 placeholder:font-normal focus:outline-none focus:border-milokira-verde/50 focus:bg-white shadow-sm hover:shadow-md hover:border-milokira-verde/30 transition-all duration-300"
             />
             {busqueda && (

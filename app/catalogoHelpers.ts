@@ -212,3 +212,49 @@ const capitalizarPalabra = (palabra: string, esPrimera: boolean): string => {
     sep + letra.toUpperCase(),
   );
 };
+
+/** Lo que mira el buscador de una planta. */
+export type PlantaBuscable = {
+  nombre: string;
+  descripcion?: string;
+};
+
+/**
+ * Normaliza para comparar: sin tildes, sin mayúsculas y sin espacios de más.
+ *
+ * Sin esto, "cactus" no encuentra "Cáctus" ni "esporadico" encuentra
+ * "esporádico", que es justo lo que se escribe apurado desde el celular.
+ *
+ * La ñ también pierde la virgulilla y queda como "n", así que "pequena"
+ * encuentra "pequeña". No es correcto desde el idioma, pero sí es lo que
+ * conviene a un buscador: en el teclado del celular la ñ cuesta.
+ */
+const normalizar = (texto: string): string =>
+  texto
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .trim();
+
+/**
+ * Busca en el nombre y en la descripción.
+ *
+ * Mira cada palabra por separado y las exige todas: así "monstera chica"
+ * encuentra una planta que diga "Monstera" en el nombre y "chica" en la
+ * descripción, cosa que una búsqueda de la frase entera no haría.
+ *
+ * Las categorías quedan fuera a propósito: 220 de las 267 plantas son
+ * "INTERIOR", así que buscar esa palabra devolvía casi el catálogo entero.
+ * Para filtrar por categoría están los botones, que hacen ese trabajo bien.
+ */
+export const coincideConBusqueda = (
+  planta: PlantaBuscable,
+  busqueda: string,
+): boolean => {
+  const terminos = normalizar(busqueda).split(/\s+/).filter(Boolean);
+  if (terminos.length === 0) return true;
+
+  const texto = normalizar(`${planta.nombre} ${planta.descripcion ?? ""}`);
+
+  return terminos.every((termino) => texto.includes(termino));
+};
