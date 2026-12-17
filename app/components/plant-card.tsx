@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 import { doc, deleteDoc } from "firebase/firestore";
 import { db } from "../firebaseConfig";
@@ -13,6 +14,7 @@ import {
   Check,
   Droplet,
   Flame,
+  Link2,
 } from "lucide-react";
 import { MdOutlinePets } from "react-icons/md";
 import {
@@ -202,6 +204,21 @@ export default function PlantCard({ planta, isAdmin, onEdit }: PlantCardProps) {
             </span>
           ))}
         </div>
+
+        {/* Link a la página propia de la planta, para poder compartirla.
+            Solo para clientas: en modo admin esa esquina la ocupan los
+            botones de editar y borrar. */}
+        {!isAdmin && (
+          <Link
+            href={`/planta/${id}`}
+            onClick={(e) => e.stopPropagation()}
+            aria-label={`Ver y compartir ${nombreVisible}`}
+            title="Ver y compartir"
+            className="absolute top-2 right-2 sm:top-3 sm:right-3 z-10 p-1.5 rounded-full bg-white/90 backdrop-blur-sm border border-stone-200 text-stone-500 shadow-sm hover:bg-milokira-verde hover:text-white hover:border-milokira-verde transition-colors"
+          >
+            <Link2 size={14} strokeWidth={2.5} aria-hidden="true" />
+          </Link>
+        )}
 
         {/* Iconos de dificultad y mascotas + pill de oferta */}
         <div className="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 z-10 flex flex-col items-start gap-1.5">
