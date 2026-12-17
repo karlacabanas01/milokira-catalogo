@@ -8,10 +8,20 @@
 export type PlantaOrdenable = {
   nombre: string;
   stock?: number;
-  precio?: { disponible?: boolean };
+  precio?: { disponible?: boolean; valor?: number };
   /** Última vez que se tocó esta planta. Las cargadas antes no lo traen. */
   updated_at?: string;
 };
+
+/** Criterios con los que la clienta puede ordenar el catálogo. */
+export type OrdenCatalogo = "destacados" | "precio-asc" | "precio-desc" | "nuevo";
+
+export const ORDENES: readonly { valor: OrdenCatalogo; label: string }[] = [
+  { valor: "destacados", label: "Destacados" },
+  { valor: "precio-asc", label: "Menor precio" },
+  { valor: "precio-desc", label: "Mayor precio" },
+  { valor: "nuevo", label: "Lo más nuevo" },
+];
 
 /**
  * Una planta está disponible si no se marcó como no disponible y le queda
@@ -38,13 +48,64 @@ export const compararNombres = (a: string, b: string): number =>
  * Las agotadas van al final porque el catálogo se recorre para comprar: lo que
  * no hay estorba arriba, pero sirve abajo para ver el surtido completo.
  */
-export const ordenarCatalogo = <T extends PlantaOrdenable>(plantas: T[]): T[] =>
+export const ordenarCatalogo = <T extends PlantaOrdenable>(
+  plantas: T[],
+  orden: OrdenCatalogo = "destacados",
+): T[] =>
   [...plantas].sort((a, b) => {
+    // Lo agotado va último en cualquier orden: el catálogo se recorre para
+    // comprar, así que lo que no hay estorba arriba sin importar el criterio.
     const dispA = estaDisponible(a);
     const dispB = estaDisponible(b);
     if (dispA !== dispB) return dispA ? -1 : 1;
-    return compararNombres(a.nombre, b.nombre);
+
+    const desempate = compararPorCriterio(a, b, orden);
+    // Alfabético como último desempate: sin esto, dos plantas del mismo
+    // precio o sin fecha quedarían en el orden que vino de Firebase, que
+    // cambia entre cargas y hace saltar las tarjetas de lugar.
+    return desempate !== 0 ? desempate : compararNombres(a.nombre, b.nombre);
   });
+
+const compararPorCriterio = (
+  a: PlantaOrdenable,
+  b: PlantaOrdenable,
+  orden: OrdenCatalogo,
+): number => {
+  switch (orden) {
+    case "precio-asc":
+      return precioDe(a) - precioDe(b);
+    case "precio-desc":
+      return precioDe(b) - precioDe(a);
+    case "nuevo":
+      return fechaDe(b) - fechaDe(a);
+    default:
+      return 0;
+  }
+};
+
+/**
+ * Precio con el que se ordena. Es siempre el que paga la clienta: cuando hay
+ * oferta, `precio.valor` ya viene rebajado.
+ *
+ * Sin precio devuelve `Infinity` para que esas plantas caigan al final del
+ * orden ascendente en vez de encabezarlo como si fueran gratis.
+ */
+const precioDe = (planta: PlantaOrdenable): number => {
+  const valor = planta.precio?.valor;
+  return typeof valor === "number" && Number.isFinite(valor)
+    ? valor
+    : Number.POSITIVE_INFINITY;
+};
+
+/**
+ * Fecha con la que se ordena por novedad. Las plantas cargadas antes de que
+ * existiera el campo no traen ninguna: van al final, no al principio.
+ */
+const fechaDe = (planta: PlantaOrdenable): number => {
+  if (!planta.updated_at) return Number.NEGATIVE_INFINITY;
+  const t = new Date(planta.updated_at).getTime();
+  return Number.isNaN(t) ? Number.NEGATIVE_INFINITY : t;
+};
 
 /**
  * Cuándo se actualizó el catálogo por última vez: la fecha más reciente entre

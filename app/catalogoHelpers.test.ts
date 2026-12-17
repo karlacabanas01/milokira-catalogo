@@ -276,3 +276,121 @@ describe("formatearNombre", () => {
     );
   });
 });
+
+describe("ordenarCatalogo con criterio", () => {
+  const conPrecio = (
+    nombre: string,
+    valor?: number,
+    updated_at?: string,
+  ): PlantaOrdenable => ({
+    nombre,
+    stock: 5,
+    precio: { disponible: true, valor },
+    ...(updated_at ? { updated_at } : {}),
+  });
+
+  const nombres = (ps: PlantaOrdenable[]) => ps.map((p) => p.nombre);
+
+  it("ordena de menor a mayor precio", () => {
+    const ps = [
+      conPrecio("Cara", 20000),
+      conPrecio("Barata", 3000),
+      conPrecio("Media", 9000),
+    ];
+    expect(nombres(ordenarCatalogo(ps, "precio-asc"))).toEqual([
+      "Barata",
+      "Media",
+      "Cara",
+    ]);
+  });
+
+  it("ordena de mayor a menor precio", () => {
+    const ps = [
+      conPrecio("Barata", 3000),
+      conPrecio("Cara", 20000),
+      conPrecio("Media", 9000),
+    ];
+    expect(nombres(ordenarCatalogo(ps, "precio-desc"))).toEqual([
+      "Cara",
+      "Media",
+      "Barata",
+    ]);
+  });
+
+  it("las plantas sin precio no encabezan el orden ascendente", () => {
+    const ps = [conPrecio("Sin precio"), conPrecio("Con precio", 5000)];
+    expect(nombres(ordenarCatalogo(ps, "precio-asc"))).toEqual([
+      "Con precio",
+      "Sin precio",
+    ]);
+  });
+
+  it("ordena por novedad, lo más reciente primero", () => {
+    const ps = [
+      conPrecio("Vieja", 1000, "2025-01-01T00:00:00Z"),
+      conPrecio("Nueva", 1000, "2026-12-01T00:00:00Z"),
+      conPrecio("Media", 1000, "2026-06-01T00:00:00Z"),
+    ];
+    expect(nombres(ordenarCatalogo(ps, "nuevo"))).toEqual([
+      "Nueva",
+      "Media",
+      "Vieja",
+    ]);
+  });
+
+  it("las plantas sin fecha van al final por novedad", () => {
+    const ps = [
+      conPrecio("Sin fecha", 1000),
+      conPrecio("Con fecha", 1000, "2026-01-01T00:00:00Z"),
+    ];
+    expect(nombres(ordenarCatalogo(ps, "nuevo"))).toEqual([
+      "Con fecha",
+      "Sin fecha",
+    ]);
+  });
+
+  it("una fecha inválida no rompe el orden", () => {
+    const ps = [
+      conPrecio("Rota", 1000, "no-es-fecha"),
+      conPrecio("Buena", 1000, "2026-01-01T00:00:00Z"),
+    ];
+    expect(nombres(ordenarCatalogo(ps, "nuevo"))).toEqual(["Buena", "Rota"]);
+  });
+
+  it("lo agotado va al final aunque sea lo más barato", () => {
+    const agotada: PlantaOrdenable = {
+      nombre: "Agotada barata",
+      stock: 0,
+      precio: { disponible: true, valor: 1000 },
+    };
+    const ps = [agotada, conPrecio("Disponible cara", 50000)];
+    expect(nombres(ordenarCatalogo(ps, "precio-asc"))).toEqual([
+      "Disponible cara",
+      "Agotada barata",
+    ]);
+  });
+
+  it("empates de precio se desempatan alfabéticamente", () => {
+    const ps = [
+      conPrecio("Zamioculca", 8000),
+      conPrecio("Aloe", 8000),
+      conPrecio("Monstera", 8000),
+    ];
+    expect(nombres(ordenarCatalogo(ps, "precio-asc"))).toEqual([
+      "Aloe",
+      "Monstera",
+      "Zamioculca",
+    ]);
+  });
+
+  it("sin criterio mantiene el orden alfabético de siempre", () => {
+    const ps = [conPrecio("Zamioculca", 1000), conPrecio("Aloe", 50000)];
+    expect(nombres(ordenarCatalogo(ps))).toEqual(["Aloe", "Zamioculca"]);
+  });
+
+  it("no muta el arreglo que recibe", () => {
+    const ps = [conPrecio("Cara", 20000), conPrecio("Barata", 3000)];
+    ordenarCatalogo(ps, "precio-asc");
+    expect(nombres(ps)).toEqual(["Cara", "Barata"]);
+  });
+});

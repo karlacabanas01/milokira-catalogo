@@ -24,6 +24,8 @@ import {
   ordenarCatalogo,
   textoActualizacion,
   ultimaActualizacion,
+  ORDENES,
+  type OrdenCatalogo,
 } from "./catalogoHelpers";
 
 interface Planta {
@@ -76,6 +78,7 @@ export default function Home() {
   const [plantas, setPlantas] = useState<Planta[]>([]);
   const PAGE_SIZE = 8;
   const [categoriaActiva, setCategoriaActiva] = useState("TODAS");
+  const [orden, setOrden] = useState<OrdenCatalogo>("destacados");
   const [busqueda, setBusqueda] = useState("");
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -158,6 +161,7 @@ export default function Home() {
       const visiblePorEstado = isAdmin || disponible;
       return visiblePorEstado && coincideCategoria && coincideBusqueda;
     }),
+    orden,
   );
 
   // Sobre todas las plantas y no sobre las filtradas: la fecha del catálogo
@@ -519,6 +523,34 @@ export default function Home() {
         </button>
       </div>
       */}
+
+        {/* Barra de orden. Solo aparece con resultados: sobre una lista
+            vacía no hay nada que ordenar. */}
+        {!isLoadingData && plantasFiltradas.length > 0 && (
+          <div className="max-w-3xl mx-auto px-3 sm:px-6 mb-4 flex items-center justify-between gap-3">
+            {/* El total va acá arriba; abajo del botón "Ver más" se dice
+                cuántas se están viendo de ese total. */}
+            <span className="text-xs sm:text-sm text-stone-500 font-medium">
+              {plantasFiltradas.length}{" "}
+              {plantasFiltradas.length === 1 ? "planta" : "plantas"}
+            </span>
+
+            <label className="flex items-center gap-2 text-xs sm:text-sm">
+              <span className="text-stone-500 font-medium">Ordenar por</span>
+              <select
+                value={orden}
+                onChange={(e) => setOrden(e.target.value as OrdenCatalogo)}
+                className="bg-white border-2 border-stone-200 hover:border-milokira-verde/40 focus:border-milokira-verde focus:outline-none rounded-full px-3 py-1.5 font-bold text-stone-600 cursor-pointer transition-colors"
+              >
+                {ORDENES.map(({ valor, label }) => (
+                  <option key={valor} value={valor}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        )}
 
         <div
           id="catalogo"
