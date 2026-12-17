@@ -28,6 +28,7 @@ interface Planta {
   plantasPorMaceta?: number;
   ivaCompra?: number;
   costo?: number;
+  stock?: number;
   precio: {
     valor: number;
     tipo: string;
@@ -385,6 +386,19 @@ export default function AgregarPlantaModal({
           disponible: formData.disponible === "true",
         },
       };
+
+      // El catálogo esconde una planta si está marcada no disponible O si no
+      // le queda stock. Marcarla disponible acá no alcanzaba: las que tenían
+      // stock 0 seguían ocultas y parecía que el cambio no se guardaba.
+      const quedaDisponible = formData.disponible === "true";
+      const stockActual = plantaAEditar?.stock ?? 0;
+      if (quedaDisponible && stockActual <= 0) {
+        dataParaSubir.stock = 1;
+      } else if (!quedaDisponible && stockActual > 0) {
+        // Y al revés: marcarla agotada con stock arriba de cero la dejaba
+        // igual de visible, porque el catálogo mira las dos condiciones.
+        dataParaSubir.stock = 0;
+      }
 
       if (esImplemento) {
         const opcValidas = opcionesLitros.filter(
